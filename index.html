@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generador MATCHDAY - Deportivo Pereira</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Deportivo Pereira</p>
+        <h1>Generador <span>MATCHDAY</span></h1>
+        <p class="topbar-sub">Flyers deportivos con identidad Matecaña: escudos por partido, vista previa en vivo y exportación PNG.</p>
+      </div>
+      <div class="topbar-actions">
+        <button id="downloadBtn" class="btn btn-primary" type="button">Descargar PNG</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- Panel de control -->
+      <section class="panel" aria-label="Panel de control">
+        <div class="panel-block">
+          <div class="block-head">
+            <h2>Encabezado</h2>
+            <p>Personaliza el título, la jornada y la resolución de exportación.</p>
+          </div>
+          <div class="field-grid">
+            <label class="field">
+              <span>Título principal</span>
+              <input id="titleInput" type="text" value="MATCHDAY" maxlength="40" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>Jornada / fecha / subtítulo</span>
+              <input id="subtitleInput" type="text" value="JORNADA 05" maxlength="60" autocomplete="off" placeholder="Ej. JORNADA 05 · 02 DIC">
+            </label>
+          </div>
+          <div class="field-grid">
+            <label class="field">
+              <span>Resolución de exportación</span>
+              <select id="resolutionSelect">
+                <option value="1280x720">1280 × 720 (HD)</option>
+                <option value="1920x1080" selected>1920 × 1080 (Full HD)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Escudo principal</span>
+              <div class="inline-status" id="logoStatus">Cargando assets/LogoPereira.png…</div>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-block">
+          <div class="block-head row">
+            <div>
+              <h2>Partidos</h2>
+              <p>Agrega, edita, reordena o elimina encuentros. Cada partido puede tener escudo local y visitante.</p>
+            </div>
+            <button id="addMatchBtn" class="btn btn-secondary" type="button">+ Agregar partido</button>
+          </div>
+          <div id="matchesList" class="matches-list" aria-live="polite"></div>
+        </div>
+
+        <div class="panel-block">
+          <div class="block-head">
+            <h2>Carga rápida por texto</h2>
+            <p>Un partido por línea. Formato: <code>Equipo A vs Equipo B - 18:00 | Cancha 1</code></p>
+          </div>
+          <label class="field">
+            <span>Pegar partidos</span>
+            <textarea id="bulkInput" rows="5" placeholder="Dep. Pereira vs Santa Fe - 18:00 | Hernán Ramírez Villegas&#10;Junior vs Nacional - 20:10 | Metropolitano"></textarea>
+          </label>
+          <div class="actions-row">
+            <button id="bulkReplaceBtn" class="btn btn-secondary" type="button">Reemplazar lista</button>
+            <button id="bulkAppendBtn" class="btn btn-ghost" type="button">Agregar al final</button>
+          </div>
+        </div>
+
+        <div class="panel-block">
+          <div class="block-head">
+            <h2>Librería de escudos</h2>
+            <p>Los escudos subidos se guardan aquí en <code>localStorage</code> para reutilizarlos en próximos partidos y jornadas.</p>
+          </div>
+          <div class="library-toolbar">
+            <label class="btn btn-ghost file-btn" for="libraryUploadInput">Subir escudo a librería</label>
+            <input id="libraryUploadInput" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="sr-only">
+            <span class="library-count" id="libraryCount">0 escudos</span>
+          </div>
+          <div id="crestLibrary" class="crest-library" aria-live="polite"></div>
+        </div>
+
+        <div class="panel-block">
+          <div class="block-head">
+            <h2>Jornadas guardadas</h2>
+            <p>Guarda la configuración actual en este navegador con <code>localStorage</code>.</p>
+          </div>
+          <div class="field-grid">
+            <label class="field">
+              <span>Nombre de la jornada</span>
+              <input id="saveNameInput" type="text" placeholder="Ej. Jornada 05 - Liga" maxlength="80">
+            </label>
+            <label class="field">
+              <span>Cargar guardada</span>
+              <select id="savedSelect">
+                <option value="">Selecciona una jornada…</option>
+              </select>
+            </label>
+          </div>
+          <div class="actions-row">
+            <button id="saveBtn" class="btn btn-secondary" type="button">Guardar jornada</button>
+            <button id="loadBtn" class="btn btn-ghost" type="button">Cargar</button>
+            <button id="deleteSavedBtn" class="btn btn-danger" type="button">Eliminar guardada</button>
+          </div>
+          <p class="hint" id="storageHint">Las jornadas se guardan solo en este navegador.</p>
+        </div>
+      </section>
+
+      <!-- Vista previa -->
+      <section class="preview" aria-label="Vista previa">
+        <div class="preview-card">
+          <div class="preview-head">
+            <div>
+              <h2>Vista previa en vivo</h2>
+              <p id="previewMeta">1920 × 1080 · PNG</p>
+            </div>
+            <div class="preview-badge">Actualización automática</div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="matchdayCanvas" width="1920" height="1080" aria-label="Lienzo MATCHDAY"></canvas>
+          </div>
+          <!-- Mensaje visible para errores/estado de descarga -->
+          <p id="downloadStatus" class="status-msg" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <template id="matchRowTemplate">
+    <article class="match-row">
+      <div class="match-row-head">
+        <span class="match-index">Partido 1</span>
+        <div class="match-row-actions">
+          <button type="button" class="icon-btn move-up" title="Subir partido" aria-label="Subir partido">↑</button>
+          <button type="button" class="icon-btn move-down" title="Bajar partido" aria-label="Bajar partido">↓</button>
+          <button type="button" class="icon-btn remove" title="Eliminar partido" aria-label="Eliminar partido">✕</button>
+        </div>
+      </div>
+
+      <div class="match-grid">
+        <label class="field">
+          <span>Equipo local</span>
+          <input type="text" data-field="home" placeholder="Equipo local" maxlength="40">
+        </label>
+        <label class="field">
+          <span>Equipo visitante</span>
+          <input type="text" data-field="away" placeholder="Equipo visitante" maxlength="40">
+        </label>
+        <label class="field">
+          <span>Hora</span>
+          <input type="text" data-field="time" placeholder="19:00" maxlength="20">
+        </label>
+        <label class="field">
+          <span>Nota / cancha <small>(opcional)</small></span>
+          <input type="text" data-field="note" placeholder="Cancha 1" maxlength="40">
+        </label>
+      </div>
+
+      <!-- Escudos por partido -->
+      <div class="crest-grid">
+        <div class="crest-picker" data-side="home">
+          <span class="crest-picker-label">Escudo local</span>
+          <div class="crest-picker-row">
+            <div class="crest-thumb" data-thumb="home"><span class="crest-thumb-fallback">L</span></div>
+            <div class="crest-picker-controls">
+              <label class="btn btn-tiny btn-ghost file-btn">Subir<input type="file" data-crest-upload="home" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="sr-only"></label>
+              <select data-crest-select="home" class="crest-select"><option value="">Librería…</option></select>
+              <button type="button" class="btn btn-tiny btn-ghost" data-crest-clear="home">Quitar</button>
+            </div>
+          </div>
+        </div>
+        <div class="crest-picker" data-side="away">
+          <span class="crest-picker-label">Escudo visitante</span>
+          <div class="crest-picker-row">
+            <div class="crest-thumb" data-thumb="away"><span class="crest-thumb-fallback">V</span></div>
+            <div class="crest-picker-controls">
+              <label class="btn btn-tiny btn-ghost file-btn">Subir<input type="file" data-crest-upload="away" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="sr-only"></label>
+              <select data-crest-select="away" class="crest-select"><option value="">Librería…</option></select>
+              <button type="button" class="btn btn-tiny btn-ghost" data-crest-clear="away">Quitar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
